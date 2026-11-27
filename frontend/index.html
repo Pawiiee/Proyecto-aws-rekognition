@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Analizador IA - Proyecto AWS</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 40px auto; padding: 20px; background: #f4f6f9; }
+        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        button { background: #ff9900; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-weight: bold; }
+        button:hover { background: #e68a00; }
+        .tag { background: #232f3e; color: white; padding: 4px 8px; border-radius: 4px; font-size: 12px; margin-right: 5px; }
+    </style>
+</head>
+<body>
+    <h1>Detector de Objetos con AWS Rekognition</h1>
+    <div class="card">
+        <h3>1. Sube una imagen (JPG o PNG)</h3>
+        <p><small>Tip para prueba de resiliencia: si el nombre contiene <b>ERROR</b>, fallará intencionalmente e irá a la DLQ.</small></p>
+        <input type="file" id="archivoInput" accept="image/*">
+        <button onclick="subirImagen()">Subir y Analizar</button>
+        <p id="estado"></p>
+    </div>
+
+    <div class="card">
+        <h3>2. Resultados Procesados <button onclick="cargarResultados()" style="float:right; background:#232f3e;">Actualizar</button></h3>
+        <div id="lista">Cargando...</div>
+    </div>
+
+    <script>
+        // ESTA URL LA RELLENARA AUTOMATICAMENTE EL SCRIPT DEPLOY.PY
+        const API_URL = "REEMPLAZAR_API_URL";
+
+        async function subirImagen() {
+            const input = document.getElementById('archivoInput');
+            if (!input.files.length) return alert("Selecciona una imagen primero");
+            const file = input.files[0];
+            const estado = document.getElementById('estado');
+            estado.innerText = "Solicitando permiso a AWS...";
+
+            // 1. Pedir URL prefirmada a Lambda
+            const res = await fetch(`${API_URL}?accion=url_subida&archivo=${encodeURIComponent(file.name)}`);
+            const data = await res.json();
+
+            // 2. Subir directo a S3
+            estado.innerText = "Subiendo imagen a S3...";
+            await fetch(data.upload_url, { method: 'PUT', body: file });
+
+            estado.innerText = "¡Subida! La cola SQS y Lambda la están procesando. Espera 5 segundos y dale a Actualizar.";
+            setTimeout(cargarResultados, 5000);
+        }
+
+        async function cargarResultados() {
+            const lista = document.getElementById('lista');
+            try {
+                const res = await fetch(`${API_URL}?accion=listar`);
+                const data = await res.json();
+                if (!data.resultados.length) {
+                    lista.innerHTML = "<p>Aún no hay imágenes procesadas.</p>";
+                    return;
+                }
+                lista.innerHTML = data.resultados.map(item => `
+                    <div style="border-bottom:1px solid #eee; padding:10px 0;">
+                        <strong>Archivo:</strong> ${item.id_archivo} <br>
+                        <strong>Fecha:</strong> ${item.fecha} <br>
+                        <div style="margin-top:5px;">
+                            ${(item.etiquetas || []).map(t => `<span class="tag">${t}</span>`).join('')}
+                        </div>
+                    </div>
+                `).join('');
+            } catch (e) {
+                lista.innerHTML = "<p style='color:red;'>Error conectando con la API (Modo degradado activo).</p>";
+            }
+        }
+        cargarResultados();
+    </script>
+</body>
+</html>

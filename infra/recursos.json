@@ -1,0 +1,1 @@
+{"BUCKET_ARCHIVOS": "aws-proyecto-uploads-12600", "TABLA_DB": "aws-proyecto-db-12600", "COLA_URL": "https://sqs.us-east-1.amazonaws.com/450442663885/aws-proyecto-cola-12600", "DLQ_URL": "https://sqs.us-east-1.amazonaws.com/450442663885/aws-proyecto-dlq-12600", "LAMBDA_PROC": "aws-proyecto-procesador-12600", "LAMBDA_API": "aws-proyecto-api-12600"}

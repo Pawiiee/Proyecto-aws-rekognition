@@ -34,6 +34,8 @@ flowchart LR
         LambdaAPI <-- "9. Consulta historial" --> DynamoDB
     end
 
+```
+
     Servicios de AWS Utilizados
 AWS Lambda (x2): Ejecución de lógica Serverless. Una función sirve la interfaz web + API REST mediante Lambda Function URL (HTTPS), y otra procesa las imágenes de forma asíncrona.
 
